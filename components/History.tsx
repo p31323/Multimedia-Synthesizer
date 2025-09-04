@@ -1,6 +1,7 @@
 import React from 'react';
 import type { HistoryItem } from '../types';
 import { PhotoIcon, TrashIcon, DownloadIcon } from './Icons';
+import { useTranslations } from '../i18n';
 
 interface HistoryProps {
   items: HistoryItem[];
@@ -9,6 +10,8 @@ interface HistoryProps {
 }
 
 export const History: React.FC<HistoryProps> = ({ items, onItemClick, onClear }) => {
+  const { t } = useTranslations();
+  
   if (items.length === 0) {
     return null;
   }
@@ -26,14 +29,14 @@ export const History: React.FC<HistoryProps> = ({ items, onItemClick, onClear })
   return (
     <div className="bg-gray-800 p-6 rounded-2xl shadow-lg">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-2xl font-bold text-cyan-400">歷史紀錄</h2>
+        <h2 className="text-2xl font-bold text-cyan-400">{t.historyTitle}</h2>
         <button 
           onClick={onClear} 
           className="flex items-center gap-2 px-3 py-1 bg-red-600 text-white font-semibold rounded-lg shadow-md hover:bg-red-700 disabled:bg-gray-600 transition-colors duration-300"
-          aria-label="清除歷史紀錄"
+          aria-label={t.historyClearAria}
         >
           <TrashIcon />
-          清除
+          {t.historyClear}
         </button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -42,7 +45,7 @@ export const History: React.FC<HistoryProps> = ({ items, onItemClick, onClear })
             key={item.id}
             onClick={() => onItemClick(item)}
             className="group relative aspect-square rounded-lg overflow-hidden cursor-pointer shadow-md"
-            aria-label={`查看 ${item.prompt} 的生成結果`}
+            aria-label={t.historyViewAria(item.prompt)}
           >
             <img src={item.url} alt={item.prompt} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" />
             
@@ -56,7 +59,7 @@ export const History: React.FC<HistoryProps> = ({ items, onItemClick, onClear })
             <button 
               onClick={(e) => handleDownload(e, item)}
               className="absolute top-2 right-2 bg-cyan-600 text-white p-2 rounded-full shadow-lg opacity-0 group-hover:opacity-100 hover:bg-cyan-700 transition-all duration-300 transform-gpu translate-y-2 group-hover:translate-y-0"
-              aria-label="下載此項目"
+              aria-label={t.historyDownloadAria}
             >
               <DownloadIcon />
             </button>

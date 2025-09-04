@@ -21,6 +21,7 @@ import {
   removeWatermark
 } from './services/geminiService';
 import type { ImageData, HistoryItem } from './types';
+import { useTranslations } from './i18n';
 import { 
   PhotoIcon, 
   ExclamationTriangleIcon, 
@@ -44,25 +45,6 @@ import {
   WatermarkRemoveIcon
 } from './components/Icons';
 
-const styleOptions = [
-  '無',
-  '賽博龐克',
-  '梵谷風格',
-  '動漫風格',
-  '水彩畫',
-  '電影感',
-  '復古照片',
-  '像素藝術'
-];
-
-const jesusPrompts = [
-    "將照片中的人物，繪製成與耶穌基督在美麗的自然風景中對話的場景。耶穌面帶慈祥，人物則專注聆聽。",
-    "為照片中的人物創造一個場景，耶穌正溫柔地將手放在他/她的肩上，給予安慰與力量，背景散發著神聖的光芒。",
-    "將照片1和照片2的人物，安排在耶穌的兩側，彷彿正在接受祂的祝福。營造出一個莊嚴而溫馨的教堂氛圍。",
-    "將照片中的人物，描繪成一個迷途的羔羊，被好牧人耶穌尋回並溫柔地抱在懷中。",
-    "創造一個慶祝的場景，將照片中的人物與耶穌一同參加迦納婚宴，分享喜悅與奇蹟。"
-];
-
 type Mode = 'synthesize' | 'text-to-image' | 'jesus-interaction' | 'restore';
 type DrawingAction = 'remove' | 'detail';
 
@@ -83,6 +65,9 @@ const dataUrlToImageData = (dataUrl: string): ImageData | null => {
 };
 
 export default function App() {
+  const { t } = useTranslations();
+  const { styleOptions, jesusPrompts } = t;
+
   const [image1, setImage1] = useState<ImageData | null>(null);
   const [image2, setImage2] = useState<ImageData | null>(null);
   const [prompt, setPrompt] = useState('');
@@ -94,7 +79,6 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('synthesize');
   const [history, setHistory] = useState<HistoryItem[]>([]);
   
-  // Restore mode states
   const [currentStage, setCurrentStage] = useState(1);
   const [isDrawingMode, setIsDrawingMode] = useState(false);
   const [drawingAction, setDrawingAction] = useState<DrawingAction | null>(null);
@@ -165,7 +149,7 @@ export default function App() {
   };
 
   const getFinalPrompt = () => {
-    return style !== '無' ? `${prompt} 風格：${style}` : prompt;
+    return style !== t.styleOptions[0] ? `${prompt} Style: ${style}` : prompt;
   };
 
   const clearOutputs = () => {
@@ -175,12 +159,12 @@ export default function App() {
 
   const handleMerge = async () => {
     if (!image1 || !image2 || !prompt) {
-      setError('請上傳兩張圖片並輸入提示詞。');
+      setError(t.errorMerge);
       return;
     }
     clearOutputs();
     setIsLoading(true);
-    setLoadingMessage('正在合成圖片，請稍候...');
+    setLoadingMessage(t.loadingSynthesize);
 
     try {
       const finalPrompt = getFinalPrompt();
@@ -188,7 +172,7 @@ export default function App() {
       setOutputImage(result);
       addToHistory(result, finalPrompt);
     } catch (err) {
-      setError(err instanceof Error ? `圖片合成失敗: ${err.message}` : '發生未知錯誤');
+      setError(err instanceof Error ? t.errorAPI(err.message) : t.errorGeneric);
     } finally {
       setIsLoading(false);
       setLoadingMessage('');
@@ -197,12 +181,12 @@ export default function App() {
 
   const handleJesusInteraction = async () => {
     if (!image1 || !prompt) {
-        setError('請至少上傳第一張圖片並選擇一個互動場景。');
+        setError(t.errorJesus);
         return;
     }
     clearOutputs();
     setIsLoading(true);
-    setLoadingMessage('正在生成互動場景，請稍候...');
+    setLoadingMessage(t.loadingInteract);
 
     try {
         const finalPrompt = getFinalPrompt();
@@ -210,7 +194,7 @@ export default function App() {
         setOutputImage(result);
         addToHistory(result, finalPrompt);
     } catch (err) {
-        setError(err instanceof Error ? `圖片生成失敗: ${err.message}` : '發生未知錯誤');
+        setError(err instanceof Error ? t.errorAPI(err.message) : t.errorGeneric);
     } finally {
         setIsLoading(false);
         setLoadingMessage('');
@@ -219,12 +203,12 @@ export default function App() {
 
   const handleGenerateImage = async () => {
     if (!prompt) {
-      setError('請輸入提示詞。');
+      setError(t.errorTextToImage);
       return;
     }
     clearOutputs();
     setIsLoading(true);
-    setLoadingMessage('正在生成圖片，請稍候...');
+    setLoadingMessage(t.loadingGenerate);
 
     try {
       const finalPrompt = getFinalPrompt();
@@ -232,20 +216,18 @@ export default function App() {
       setOutputImage(result);
       addToHistory(result, finalPrompt);
     } catch (err) {
-      setError(err instanceof Error ? `圖片生成失敗: ${err.message}` : '發生未知錯誤');
+      setError(err instanceof Error ? t.errorAPI(err.message) : t.errorGeneric);
     } finally {
       setIsLoading(false);
       setLoadingMessage('');
     }
   };
-
-  // --- RESTORE MODE HANDLERS ---
   
   const handleRestoreOperation = async (
     operation: (image: ImageData, prompt?: string) => Promise<string>,
     loadingMsg: string,
     historyPrompt: string,
-    errorMsg: string,
+    errorMsgKey: string, // Not used, but kept for signature
     promptArg?: string
   ) => {
     if(isDrawingMode) {
@@ -255,7 +237,7 @@ export default function App() {
     const sourceImage = outputImage ? dataUrlToImageData(outputImage) : image1;
 
     if (!sourceImage) {
-      setError('請先上傳一張圖片。');
+      setError(t.errorRestore);
       return;
     }
     
@@ -268,27 +250,27 @@ export default function App() {
       setOutputImage(result);
       addToHistory(result, historyPrompt);
     } catch (err) {
-      setError(err instanceof Error ? `${errorMsg}: ${err.message}` : '發生未知錯誤');
+      setError(err instanceof Error ? `${t.errorAPI(err.message)}` : t.errorGeneric);
     } finally {
       setIsLoading(false);
       setLoadingMessage('');
     }
   };
 
-  const handleSharpen = () => handleRestoreOperation(sharpenImage, '正在提升圖片清晰度...', '圖像清晰化', '清晰化失敗');
-  const handleColorize = () => handleRestoreOperation(colorizeImage, '正在為圖片上色...', '智慧彩色化', '彩色化失敗');
-  const handleRemoveGrain = () => handleRestoreOperation(removeGrain, '正在去除圖片顆粒感...', '去除顆粒感', '去除顆粒感失敗');
-  const handleRepairScratches = () => handleRestoreOperation(repairScratches, '正在修復刮痕與破損...', '刮痕修復', '刮痕修復失敗');
-  const handleEnhanceQuality = () => handleRestoreOperation(enhanceQuality, '正在提升畫質與細節...', '畫質提升', '畫質提升失敗');
-  const handleEnhanceLighting = () => handleRestoreOperation(enhanceLighting, '正在增強光影效果...', '光影增強', '光影增強失敗');
-  const handleExpandImage = () => handleRestoreOperation(expandImage, '正在智慧擴充圖片...', '智慧擴充', '擴充失敗');
-  const handleBlurBackground = () => handleRestoreOperation(blurBackground, '正在模糊背景...', '模糊背景', '模糊背景失敗');
-  const handleRemoveWatermark = () => handleRestoreOperation(removeWatermark, '正在移除浮水印...', '移除浮水印', '移除浮水印失敗');
+  const handleSharpen = () => handleRestoreOperation(sharpenImage, t.loadingSharpen, t.historySharpen, 'sharpenFail');
+  const handleColorize = () => handleRestoreOperation(colorizeImage, t.loadingColorize, t.historyColorize, 'colorizeFail');
+  const handleRemoveGrain = () => handleRestoreOperation(removeGrain, t.loadingRemoveGrain, t.historyRemoveGrain, 'removeGrainFail');
+  const handleRepairScratches = () => handleRestoreOperation(repairScratches, t.loadingRepairScratches, t.historyRepairScratches, 'repairScratchesFail');
+  const handleEnhanceQuality = () => handleRestoreOperation(enhanceQuality, t.loadingEnhanceQuality, t.historyEnhanceQuality, 'enhanceQualityFail');
+  const handleEnhanceLighting = () => handleRestoreOperation(enhanceLighting, t.loadingEnhanceLighting, t.historyEnhanceLighting, 'enhanceLightingFail');
+  const handleExpandImage = () => handleRestoreOperation(expandImage, t.loadingExpand, t.historyExpand, 'expandFail');
+  const handleBlurBackground = () => handleRestoreOperation(blurBackground, t.loadingBlur, t.historyBlur, 'blurFail');
+  const handleRemoveWatermark = () => handleRestoreOperation(removeWatermark, t.loadingRemoveWatermark, t.historyRemoveWatermark, 'removeWatermarkFail');
 
   const handleDrawingExecute = async () => {
     const sourceImage = outputImage ? dataUrlToImageData(outputImage) : image1;
     if (!sourceImage || !maskImage) {
-      setError('請先上傳圖片並標記區域。');
+      setError(t.errorDrawing);
       return;
     }
     
@@ -299,25 +281,25 @@ export default function App() {
     try {
       let result: string;
       if (drawingAction === 'remove') {
-        setLoadingMessage('正在執行 AI 智慧移除...');
+        setLoadingMessage(t.loadingRemoveObject);
         result = await removeObject(sourceImage, maskImage);
-        addToHistory(result, 'AI 智慧移除');
+        addToHistory(result, t.historyRemoveObject);
       } else if (drawingAction === 'detail') {
         if (!detailPrompt.trim()) {
-            setError('請輸入細部調修的指令。');
+            setError(t.errorDetailPrompt);
             setIsLoading(false);
             setIsDrawingMode(true); // Re-open drawing mode
             return;
         }
-        setLoadingMessage('正在執行 AI 細部調修...');
+        setLoadingMessage(t.loadingDetailedAdjust);
         result = await detailedAdjust(detailPrompt, sourceImage, maskImage);
-        addToHistory(result, `細部調修: ${detailPrompt}`);
+        addToHistory(result, t.historyDetailedAdjust(detailPrompt));
       } else {
-        throw new Error("未知的繪圖操作");
+        throw new Error("Unknown drawing action");
       }
       setOutputImage(result);
     } catch (err) {
-      setError(err instanceof Error ? `操作失敗: ${err.message}` : '發生未知錯誤');
+      setError(err instanceof Error ? t.errorAPI(err.message) : t.errorGeneric);
     } finally {
       setIsLoading(false);
       setLoadingMessage('');
@@ -349,7 +331,7 @@ export default function App() {
       ctx.drawImage(img, 0, 0);
       const flippedDataUrl = canvas.toDataURL(image1?.mimeType || 'image/png');
       setOutputImage(flippedDataUrl);
-      addToHistory(flippedDataUrl, `圖片${direction === 'horizontal' ? '水平' : '垂直'}翻轉`);
+      addToHistory(flippedDataUrl, direction === 'horizontal' ? t.historyFlipHorizontal : t.historyFlipVertical);
     };
     img.src = imageToFlip;
   };
@@ -378,7 +360,7 @@ export default function App() {
       ctx.putImageData(imageData, 0, 0);
       const grayscaleDataUrl = canvas.toDataURL(image1?.mimeType || 'image/png');
       setOutputImage(grayscaleDataUrl);
-      addToHistory(grayscaleDataUrl, '照片灰階化');
+      addToHistory(grayscaleDataUrl, t.historyGrayscale);
     };
     img.src = imageToConvert;
   };
@@ -402,7 +384,7 @@ export default function App() {
     try {
       localStorage.removeItem('generationHistory');
     } catch (error) {
-      console.error("無法從 localStorage 清除歷史紀錄", error);
+      console.error("Could not clear history from localStorage", error);
     }
   };
 
@@ -455,40 +437,40 @@ export default function App() {
           
           <div className="bg-gray-800 rounded-2xl shadow-lg flex flex-col">
             <div className="flex border-b-2 border-gray-700/50">
-              <button onClick={() => setMode('synthesize')} className={modeButtonClasses(mode === 'synthesize')}><PhotoIcon /> 媒體合成</button>
-              <button onClick={() => setMode('text-to-image')} className={modeButtonClasses(mode === 'text-to-image')}><SparklesIcon /> 文字生成</button>
-              <button onClick={() => setMode('jesus-interaction')} className={modeButtonClasses(mode === 'jesus-interaction')}><HeartIcon /> 與耶穌互動</button>
-              <button onClick={() => setMode('restore')} className={modeButtonClasses(mode === 'restore')}><WandIcon /> 照片修復</button>
+              <button onClick={() => setMode('synthesize')} className={modeButtonClasses(mode === 'synthesize')}><PhotoIcon /> {t.modeSynthesize}</button>
+              <button onClick={() => setMode('text-to-image')} className={modeButtonClasses(mode === 'text-to-image')}><SparklesIcon /> {t.modeTextToImage}</button>
+              <button onClick={() => setMode('jesus-interaction')} className={modeButtonClasses(mode === 'jesus-interaction')}><HeartIcon /> {t.modeJesusInteraction}</button>
+              <button onClick={() => setMode('restore')} className={modeButtonClasses(mode === 'restore')}><WandIcon /> {t.modeRestore}</button>
             </div>
             
             <div className="p-6 flex flex-col gap-6">
               {mode === 'synthesize' && (
                 <>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">1. 上傳媒體</h2>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">{t.uploadMedia}</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <ImageUploader key="synth-1" onImageUpload={(data) => setImage1(data)} title="圖片 1 (必要)" />
-                    <ImageUploader key="synth-2" onImageUpload={(data) => setImage2(data)} title="圖片 2 (合成用)" />
+                    <ImageUploader key="synth-1" onImageUpload={(data) => setImage1(data)} title={t.imageUploaderTitle1} />
+                    <ImageUploader key="synth-2" onImageUpload={(data) => setImage2(data)} title={t.imageUploaderTitle2} />
                   </div>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">2. 輸入指令</h2>
-                  <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="例如：將圖片1的人物放入圖片2的場景..." className="w-full h-32 p-3 bg-gray-700 border-2 border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-colors duration-300"/>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">{t.uploadPrompt}</h2>
+                  <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t.promptPlaceholderSynth} className="w-full h-32 p-3 bg-gray-700 border-2 border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-colors duration-300"/>
                 </>
               )}
               
               {mode === 'text-to-image' && (
                  <>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">1. 輸入指令</h2>
-                  <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="例如：一隻太空貓在電腦鍵盤上衝浪" className="w-full h-32 p-3 bg-gray-700 border-2 border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-colors duration-300"/>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">1. {t.uploadPrompt}</h2>
+                  <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t.promptPlaceholderText} className="w-full h-32 p-3 bg-gray-700 border-2 border-gray-600 rounded-lg focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-colors duration-300"/>
                 </>
               )}
 
               {mode === 'jesus-interaction' && (
                 <>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">1. 上傳您的照片</h2>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">{t.uploadMedia}</h2>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <ImageUploader key="jesus-1" onImageUpload={(data) => setImage1(data)} title="照片 1 (必要)" />
-                    <ImageUploader key="jesus-2" onImageUpload={(data) => setImage2(data)} title="照片 2 (可選)" />
+                    <ImageUploader key="jesus-1" onImageUpload={(data) => setImage1(data)} title={t.imageUploaderTitleJesus1} />
+                    <ImageUploader key="jesus-2" onImageUpload={(data) => setImage2(data)} title={t.imageUploaderTitleJesus2} />
                   </div>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">2. 選擇互動場景</h2>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">2. {t.chooseAction}</h2>
                   <div className="flex flex-col gap-2">
                     {jesusPrompts.map((p, index) => (
                       <button 
@@ -505,16 +487,16 @@ export default function App() {
               
               {mode === 'restore' && (
                 <>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">1. 上傳照片</h2>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3">{t.uploadMedia}</h2>
                   <div className="w-full">
-                      <ImageUploader key="restore-1" onImageUpload={resetForRestoreMode} title="照片 (必要)" />
+                      <ImageUploader key="restore-1" onImageUpload={resetForRestoreMode} title={t.imageUploaderTitleRestore} />
                   </div>
                 </>
               )}
 
               {mode !== 'restore' && (
                 <>
-                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">選擇風格</h2>
+                  <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">{t.chooseStyle}</h2>
                   <select
                     value={style}
                     onChange={(e) => setStyle(e.target.value)}
@@ -529,60 +511,60 @@ export default function App() {
               )}
               
               <h2 className="text-2xl font-bold text-cyan-400 border-b-2 border-cyan-500/30 pb-3 mt-4">
-                {mode === 'restore' ? '2. 執行操作' : '選擇操作'}
+                {mode === 'restore' ? t.executeAction : t.chooseAction}
               </h2>
 
               {mode === 'restore' && (
                 <div className="space-y-6">
                     <div className="flex justify-between items-center p-3 bg-gray-700/50 rounded-lg">
-                        <StageButton stage={1} label="基本校正" />
+                        <StageButton stage={1} label={t.stage1} />
                         <div className="flex-1 h-0.5 bg-gray-600 mx-4"></div>
-                        <StageButton stage={2} label="AI 核心修復" />
+                        <StageButton stage={2} label={t.stage2} />
                         <div className="flex-1 h-0.5 bg-gray-600 mx-4"></div>
-                        <StageButton stage={3} label="創意精修" />
+                        <StageButton stage={3} label={t.stage3} />
                     </div>
 
                     {currentStage === 1 && (
                       <div className="p-4 bg-gray-700/50 rounded-lg space-y-4 animate-fade-in">
-                          <h3 className="text-lg font-semibold text-gray-300">階段一：基本校正 (即時)</h3>
+                          <h3 className="text-lg font-semibold text-gray-300">{t.stage1Desc}</h3>
                           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                              <RestoreActionButton onClick={() => handleFlip('horizontal')} disabled={isLoading || !canRestore} icon={<FlipHorizontalIcon />} label="水平翻轉" color="bg-gray-600 hover:bg-gray-500" />
-                              <RestoreActionButton onClick={() => handleFlip('vertical')} disabled={isLoading || !canRestore} icon={<FlipVerticalIcon />} label="垂直翻轉" color="bg-gray-600 hover:bg-gray-500" />
-                              <RestoreActionButton onClick={handleGrayscale} disabled={isLoading || !canRestore} icon={<GrayscaleIcon />} label="照片灰階化" color="bg-gray-600 hover:bg-gray-500" />
+                              <RestoreActionButton onClick={() => handleFlip('horizontal')} disabled={isLoading || !canRestore} icon={<FlipHorizontalIcon />} label={t.flipHorizontal} color="bg-gray-600 hover:bg-gray-500" />
+                              <RestoreActionButton onClick={() => handleFlip('vertical')} disabled={isLoading || !canRestore} icon={<FlipVerticalIcon />} label={t.flipVertical} color="bg-gray-600 hover:bg-gray-500" />
+                              <RestoreActionButton onClick={handleGrayscale} disabled={isLoading || !canRestore} icon={<GrayscaleIcon />} label={t.grayscale} color="bg-gray-600 hover:bg-gray-500" />
                           </div>
                       </div>
                     )}
 
                     {currentStage === 2 && (
                       <div className="p-4 bg-gray-700/50 rounded-lg space-y-4 animate-fade-in">
-                          <h3 className="text-lg font-semibold text-gray-300">階段二：AI 核心修復 (需要時間處理)</h3>
+                          <h3 className="text-lg font-semibold text-gray-300">{t.stage2Desc}</h3>
                           <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                               <button onClick={() => { setIsDrawingMode(true); setDrawingAction('remove'); }} disabled={isLoading || !canRestore} className={`flex items-center justify-center gap-2 px-4 py-3 text-white font-semibold rounded-lg shadow-md transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:bg-gray-600 disabled:cursor-not-allowed ${isDrawingMode && drawingAction === 'remove' ? 'bg-red-600 hover:bg-red-700' : 'bg-orange-600 hover:bg-orange-700'}`}>
-                                  <EraserIcon /> {isDrawingMode && drawingAction === 'remove' ? "標記中..." : "智慧移除"}
+                                  <EraserIcon /> {isDrawingMode && drawingAction === 'remove' ? t.inDrawingMode : t.removeObject}
                               </button>
-                              <RestoreActionButton onClick={handleExpandImage} disabled={isLoading || !canRestore} icon={<ExpandIcon />} label="智慧擴充" color="bg-indigo-600 hover:bg-indigo-700" />
-                              <RestoreActionButton onClick={handleSharpen} disabled={isLoading || !canRestore} icon={<WandIcon />} label="圖像清晰化" color="bg-sky-600 hover:bg-sky-700" />
-                              <RestoreActionButton onClick={handleEnhanceQuality} disabled={isLoading || !canRestore} icon={<MagicBrushIcon />} label="畫質提升" color="bg-teal-600 hover:bg-teal-700" />
-                              <RestoreActionButton onClick={handleRemoveGrain} disabled={isLoading || !canRestore} icon={<NoiseReductionIcon />} label="去除顆粒感" color="bg-fuchsia-600 hover:bg-fuchsia-700" />
+                              <RestoreActionButton onClick={handleExpandImage} disabled={isLoading || !canRestore} icon={<ExpandIcon />} label={t.expandImage} color="bg-indigo-600 hover:bg-indigo-700" />
+                              <RestoreActionButton onClick={handleSharpen} disabled={isLoading || !canRestore} icon={<WandIcon />} label={t.sharpenImage} color="bg-sky-600 hover:bg-sky-700" />
+                              <RestoreActionButton onClick={handleEnhanceQuality} disabled={isLoading || !canRestore} icon={<MagicBrushIcon />} label={t.enhanceQuality} color="bg-teal-600 hover:bg-teal-700" />
+                              <RestoreActionButton onClick={handleRemoveGrain} disabled={isLoading || !canRestore} icon={<NoiseReductionIcon />} label={t.removeGrain} color="bg-fuchsia-600 hover:bg-fuchsia-700" />
                           </div>
                       </div>
                     )}
                     
                     {currentStage === 3 && (
                         <div className="p-4 bg-gray-700/50 rounded-lg space-y-4 animate-fade-in">
-                            <h3 className="text-lg font-semibold text-gray-300">階段三：創意精修 (需要時間處理)</h3>
+                            <h3 className="text-lg font-semibold text-gray-300">{t.stage3Desc}</h3>
                             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                                <RestoreActionButton onClick={handleColorize} disabled={isLoading || !canRestore} icon={<PhotoIcon />} label="智慧彩色化" color="bg-rose-600 hover:bg-rose-700" />
-                                <RestoreActionButton onClick={handleBlurBackground} disabled={isLoading || !canRestore} icon={<BlurIcon />} label="模糊背景" color="bg-purple-600 hover:bg-purple-700" />
-                                <RestoreActionButton onClick={handleRepairScratches} disabled={isLoading || !canRestore} icon={<BandageIcon />} label="刮痕修復" color="bg-green-600 hover:bg-green-700" />
-                                <RestoreActionButton onClick={handleEnhanceLighting} disabled={isLoading || !canRestore} icon={<SunIcon />} label="光影增強" color="bg-yellow-600 hover:bg-yellow-700" />
-                                <RestoreActionButton onClick={handleRemoveWatermark} disabled={isLoading || !canRestore} icon={<WatermarkRemoveIcon />} label="移除浮水印" color="bg-pink-600 hover:bg-pink-700" />
+                                <RestoreActionButton onClick={handleColorize} disabled={isLoading || !canRestore} icon={<PhotoIcon />} label={t.colorizeImage} color="bg-rose-600 hover:bg-rose-700" />
+                                <RestoreActionButton onClick={handleBlurBackground} disabled={isLoading || !canRestore} icon={<BlurIcon />} label={t.blurBackground} color="bg-purple-600 hover:bg-purple-700" />
+                                <RestoreActionButton onClick={handleRepairScratches} disabled={isLoading || !canRestore} icon={<BandageIcon />} label={t.repairScratches} color="bg-green-600 hover:bg-green-700" />
+                                <RestoreActionButton onClick={handleEnhanceLighting} disabled={isLoading || !canRestore} icon={<SunIcon />} label={t.enhanceLighting} color="bg-yellow-600 hover:bg-yellow-700" />
+                                <RestoreActionButton onClick={handleRemoveWatermark} disabled={isLoading || !canRestore} icon={<WatermarkRemoveIcon />} label={t.removeWatermark} color="bg-pink-600 hover:bg-pink-700" />
                             </div>
                             <div className="pt-4 mt-4 border-t border-gray-600 space-y-3">
-                                <h4 className="font-semibold text-gray-300">進階：細部調修</h4>
-                                 <textarea value={detailPrompt} onChange={(e) => setDetailPrompt(e.target.value)} placeholder="輸入指令，例如：為人物戴上太陽眼鏡" className="w-full h-20 p-2 bg-gray-600 border border-gray-500 rounded-lg focus:ring-2 focus:ring-cyan-500"/>
+                                <h4 className="font-semibold text-gray-300">{t.advancedDetail}</h4>
+                                 <textarea value={detailPrompt} onChange={(e) => setDetailPrompt(e.target.value)} placeholder={t.detailPromptPlaceholder} className="w-full h-20 p-2 bg-gray-600 border border-gray-500 rounded-lg focus:ring-2 focus:ring-cyan-500"/>
                                 <button onClick={() => { setIsDrawingMode(true); setDrawingAction('detail'); }} disabled={isLoading || !canRestore || !detailPrompt.trim()} className={`w-full flex items-center justify-center gap-2 px-4 py-3 text-white font-semibold rounded-lg shadow-md transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:bg-gray-600 disabled:cursor-not-allowed ${isDrawingMode && drawingAction === 'detail' ? 'bg-red-600 hover:bg-red-700' : 'bg-cyan-600 hover:bg-cyan-700'}`}>
-                                    <PencilScribbleIcon /> {isDrawingMode && drawingAction === 'detail' ? "正在標記..." : "標記調修區域"}
+                                    <PencilScribbleIcon /> {isDrawingMode && drawingAction === 'detail' ? t.marking : t.markArea}
                                 </button>
                             </div>
                         </div>
@@ -590,15 +572,15 @@ export default function App() {
                     
                     <div className="flex justify-between items-center mt-4">
                       <button onClick={() => setCurrentStage(s => Math.max(1, s - 1))} disabled={currentStage === 1 || isLoading} className="px-6 py-2 bg-gray-600 text-white font-semibold rounded-lg hover:bg-gray-500 disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors">
-                        上一階段
+                        {t.previousStage}
                       </button>
                       {outputImage && !isDrawingMode && (
                            <button onClick={handleResetEdits} disabled={isLoading} className="flex items-center justify-center gap-2 px-4 py-2 bg-gray-600 text-white font-semibold rounded-lg shadow-md hover:bg-red-700 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors">
-                               <RevertIcon /> 恢復原圖
+                               <RevertIcon /> {t.revertButton}
                            </button>
                       )}
                       <button onClick={() => setCurrentStage(s => Math.min(3, s + 1))} disabled={currentStage === 3 || isLoading || !canRestore} className="px-6 py-2 bg-cyan-600 text-white font-semibold rounded-lg hover:bg-cyan-700 disabled:bg-gray-700 disabled:cursor-not-allowed transition-colors">
-                        下一階段
+                        {t.nextStage}
                       </button>
                     </div>
                 </div>
@@ -607,25 +589,25 @@ export default function App() {
               {mode === 'synthesize' && (
                 <div className="flex flex-col gap-4">
                   <button onClick={handleMerge} disabled={isLoading || !canMerge} className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white font-semibold rounded-lg shadow-md hover:bg-indigo-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105 disabled:transform-none">
-                    <PhotoIcon /> 合成照片
+                    <PhotoIcon /> {t.synthesizeButton}
                   </button>
                 </div>
               )}
               {mode === 'text-to-image' && (
                 <button onClick={handleGenerateImage} disabled={isLoading || !canGenerateImage} className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg shadow-md hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105 disabled:transform-none">
-                  <SparklesIcon /> 生成圖片
+                  <SparklesIcon /> {t.generateButton}
                 </button>
               )}
               {mode === 'jesus-interaction' && (
                   <button onClick={handleJesusInteraction} disabled={isLoading || !canInteract} className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-amber-600 text-white font-semibold rounded-lg shadow-md hover:bg-amber-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition-all duration-300 transform hover:scale-105 disabled:transform-none">
-                      <HeartIcon /> 生成互動圖像
+                      <HeartIcon /> {t.interactButton}
                   </button>
               )}
             </div>
           </div>
 
           <div className="bg-gray-800 p-6 rounded-2xl shadow-lg flex flex-col items-center justify-center min-h-[300px] lg:min-h-0">
-            <h2 className="text-2xl font-bold text-cyan-400 self-start mb-4">生成結果</h2>
+            <h2 className="text-2xl font-bold text-cyan-400 self-start mb-4">{t.generateResult}</h2>
             <div className="w-full h-full relative flex items-center justify-center border-2 border-dashed border-gray-600 rounded-lg p-4 bg-black/20 min-h-[400px]">
               {isLoading ? (
                 <div className="text-center">
@@ -635,7 +617,7 @@ export default function App() {
               ) : error ? (
                 <div className="text-center text-red-400">
                   <ExclamationTriangleIcon />
-                  <p className="mt-2 font-semibold">發生錯誤</p>
+                  <p className="mt-2 font-semibold">{t.errorBoundaryTitle}</p>
                   <p>{error}</p>
                 </div>
               ) : sourceImageUrlForRestore ? (
@@ -650,7 +632,7 @@ export default function App() {
                       />
                       <div className="absolute top-2 left-2 right-2 bg-black/60 p-2 rounded-lg flex items-center justify-between gap-4 text-white backdrop-blur-sm">
                           <div className='flex items-center gap-2'>
-                            <label htmlFor="brushSize" className="font-semibold text-sm">筆刷:</label>
+                            <label htmlFor="brushSize" className="font-semibold text-sm">{t.brushLabel}</label>
                             <input
                               id="brushSize"
                               type="range"
@@ -663,10 +645,10 @@ export default function App() {
                           </div>
                           <div className="flex gap-2">
                             <button onClick={handleDrawingExecute} disabled={!maskImage || isLoading} className="flex items-center gap-2 px-3 py-1 bg-green-600 rounded hover:bg-green-700 disabled:bg-gray-500 disabled:cursor-not-allowed text-sm">
-                                <SparklesIcon /> 執行
+                                <SparklesIcon /> {t.executeButton}
                             </button>
                              <button onClick={() => { setIsDrawingMode(false); setDrawingAction(null); }} className="px-3 py-1 bg-gray-600 rounded hover:bg-gray-700 text-sm">
-                                取消
+                                {t.cancelButton}
                             </button>
                           </div>
                       </div>
@@ -676,14 +658,14 @@ export default function App() {
                     <button 
                         onClick={handleDownload}
                         className="absolute top-4 right-4 bg-cyan-600 text-white p-3 rounded-full shadow-lg hover:bg-cyan-700 transition-colors duration-300 transform hover:scale-110"
-                        aria-label="下載圖片"
+                        aria-label={t.downloadAriaLabel}
                       >
                         <DownloadIcon />
                     </button>
                   )}
                 </>
               ) : (
-                <p className="text-gray-500">結果將會顯示在這裡</p>
+                <p className="text-gray-500">{t.resultPlaceholder}</p>
               )}
             </div>
           </div>

@@ -1,7 +1,7 @@
-
 import React, { useState, useRef, useCallback } from 'react';
 import type { ImageData } from '../types';
 import { UploadIcon } from './Icons';
+import { useTranslations } from '../i18n';
 
 interface ImageUploaderProps {
   onImageUpload: (data: ImageData) => void;
@@ -14,6 +14,7 @@ const MAX_HEIGHT = 1024;
 export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, title }) => {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { t } = useTranslations();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -85,7 +86,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, tit
         <>
           <UploadIcon />
           <p className="mt-2 font-semibold text-gray-300">{title}</p>
-          <p className="text-xs text-gray-500">點擊此處上傳</p>
+          <p className="text-xs text-gray-500">{t.imageUploaderCTA}</p>
         </>
       )}
     </div>
