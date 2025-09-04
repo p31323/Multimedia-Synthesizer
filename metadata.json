@@ -1,0 +1,5 @@
+{
+  "name": "Copy of 多媒體合成器 (Multimedia Synthesizer)_2",
+  "description": "一款AI驅動的應用程式，允許使用者上傳兩張圖片和一個提示詞，以合成新圖片或生成影片。",
+  "requestFramePermissions": []
+}
